@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simmer Down</title>
+<meta name="description" content="Our family recipe book.">
+<meta name="theme-color" content="#b8502e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Simmer Down">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  html, body { margin:0; height:100%; background:#faf7f2; overflow:hidden; }
+  @media (prefers-color-scheme: dark) { html, body { background:#1b1917; } }
+  /* The app fills the whole screen, inside the phone's safe area */
+  #app { position:fixed; top:env(safe-area-inset-top, 0); left:0; right:0; bottom:0; width:100%; height:calc(100% - env(safe-area-inset-top, 0px)); border:0; display:block; }
+  #splash { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+            font:16px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:#7a756d; background:inherit; transition:opacity .3s; z-index:2; }
+  #splash img { width:96px; height:96px; border-radius:22px; }
+  #splash .name { font:650 28px Georgia, serif; color:#b8502e; }
+  #splash.gone { opacity:0; pointer-events:none; }
+  #msg { padding:0 28px; text-align:center; max-width:420px; }
+  #splash button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid #d9d2c7; background:#fff; color:#2b2a28; cursor:pointer; }
+  #splash .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-live="polite">
+  <img src="icons/icon-192.png" alt="">
+  <div class="name">Simmer Down</div>
+  <div id="msg">Loading recipes…</div>
+  <button id="retry" class="hidden" onclick="start()">Try again</button>
+</div>
+<iframe id="app" title="Simmer Down" allow="clipboard-write; clipboard-read; screen-wake-lock; fullscreen"></iframe>
+<script src="config.js"></script>
+<script>
+  const frame = document.getElementById('app'), splash = document.getElementById('splash'),
+        msg = document.getElementById('msg'), retry = document.getElementById('retry');
+  let slowT;
+  function say(text, canRetry) { msg.textContent = text; retry.classList.toggle('hidden', !canRetry); splash.classList.remove('gone'); }
+  function start() {
+    const url = (window.SIMMER_URL || '').trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec(\?.*)?$/.test(url)) {
+      return say('Not set up yet: put your web app link (ending in /exec) in config.js.', false);
+    }
+    if (!navigator.onLine) return say('You’re offline. Simmer Down needs the internet to load your recipes.', true);
+    say('Loading recipes…', false);
+    clearTimeout(slowT);
+    slowT = setTimeout(() => say('This is taking a while… check your connection.', true), 20000);
+    frame.src = url;
+  }
+  frame.addEventListener('load', () => { if (frame.src) { clearTimeout(slowT); splash.classList.add('gone'); } });
+  addEventListener('online', () => { if (!splash.classList.contains('gone')) start(); });
+  start();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
